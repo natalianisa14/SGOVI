@@ -3,6 +3,7 @@ from pathlib import Path
 from controlador.controlador_aeronaves import ControladorAeronaves
 from controlador.controlador_incidencias import ControladorIncidencias
 from controlador.controlador_misiones import ControladorMisiones
+from controlador.controlador_personal import ControladorPersonal
 
 from modelo.aeronave import ErrorArchivoAeronaves
 from modelo.incidencia import ErrorArchivoIncidencias
@@ -11,6 +12,7 @@ from modelo.repositorio_misiones import RepositorioMisiones
 from vista.vista_aeronaves import VistaAeronaves
 from vista.vista_incidencias import VistaIncidencias
 from vista.vista_misiones import VistaMisiones
+from vista.vista_personal import VistaPersonal
 
 
 def mostrarMenuPrincipal():
@@ -37,13 +39,15 @@ def main():
 
     rutaAeronaves = directorio / "aeronaves.json"
     rutaIncidencias = directorio / "incidencias.json"
+    rutaPersonal = directorio / "personal.json"
     rutaMisiones = directorio / "data" / "misiones.json"
 
     # Inicialización de los controladores
     controladorIncidencias = ControladorIncidencias()
     controladorAeronaves = ControladorAeronaves()
+    controladorPersonal = ControladorPersonal()
 
-    # Carga de incidencias y aeronaves
+    # Carga de los datos almacenados
     try:
         controladorIncidencias.cargarIncidencias(rutaIncidencias)
 
@@ -52,7 +56,10 @@ def main():
             controladorIncidencias.buscarIncidencia
         )
 
-    except (ErrorArchivoAeronaves, ErrorArchivoIncidencias) as error:
+        controladorPersonal.cargarPersonal(rutaPersonal)
+
+    except (ErrorArchivoAeronaves, ErrorArchivoIncidencias,
+            OSError, ValueError, KeyError, TypeError) as error:
         print(f"Error al cargar los datos: {error}")
         return
 
@@ -63,6 +70,7 @@ def main():
 
     # Inicialización de las vistas de consola
     vistaAeronaves = VistaAeronaves(controladorAeronaves)
+    vistaPersonal = VistaPersonal(controladorPersonal)
     vistaIncidencias = VistaIncidencias(controladorIncidencias)
 
     cantidadInicial = len(controladorAeronaves.listarAeronaves())
@@ -78,7 +86,7 @@ def main():
                 vistaAeronaves.mostrarMenu()
 
             elif opcion == "2":
-                print("Módulo de personal pendiente de integración.")
+                vistaPersonal.mostrarMenu()
 
             elif opcion == "3":
                 vistaMisiones = VistaMisiones(controladorMisiones)
@@ -97,18 +105,28 @@ def main():
         print("\nCerrando el sistema.")
 
     finally:
-        # Guardado de los cambios realizados
-        try:
-            if vistaIncidencias.hayCambios:
+        # Guardado de las incidencias
+        if vistaIncidencias.hayCambios:
+            try:
                 controladorIncidencias.guardarIncidencias(
                     rutaIncidencias
                 )
+            except ErrorArchivoIncidencias as error:
+                print(f"Error al guardar incidencias: {error}")
 
-            if len(controladorAeronaves.listarAeronaves()) != cantidadInicial:
+        # Guardado de las aeronaves
+        if len(controladorAeronaves.listarAeronaves()) != cantidadInicial:
+            try:
                 controladorAeronaves.guardarAeronaves(rutaAeronaves)
+            except ErrorArchivoAeronaves as error:
+                print(f"Error al guardar aeronaves: {error}")
 
-        except (ErrorArchivoAeronaves, ErrorArchivoIncidencias) as error:
-            print(f"Error al guardar los datos: {error}")
+        # Guardado del personal
+        if vistaPersonal.hayCambios:
+            try:
+                controladorPersonal.guardarPersonal(rutaPersonal)
+            except (OSError, ValueError, TypeError) as error:
+                print(f"Error al guardar personal: {error}")
 
     print("Gracias por utilizar el sistema SGOVI.")
 

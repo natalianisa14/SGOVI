@@ -16,6 +16,7 @@ class VistaMisiones:
             "3": self._editar_mision,
             "4": self._cambiar_estado,
             "5": self._eliminar_mision,
+            "6": self._asignar,
         }
         while True:
             self._mostrar_menu()
@@ -41,7 +42,36 @@ class VistaMisiones:
         print("3. Editar misión")
         print("4. Cambiar estado")
         print("5. Eliminar misión")
-        print("0. Salir")
+        print("6. Asignar o cambiar piloto y aeronave")
+        print("0. Volver")
+
+    def _asignar(self):
+        mision = self._seleccionar_mision()
+        if mision is None:
+            return
+        pilotos = self._controlador.pilotos()
+        aeronaves = self._controlador.aeronaves()
+        if not pilotos or not aeronaves:
+            print("Registra al menos un piloto y una aeronave en el menú principal.")
+            return
+        for piloto in pilotos:
+            print(f"{piloto.identificador} | {piloto.nombre}")
+        identificador = input("ID del piloto (o :cancelar): ").strip()
+        if self._es_cancelar(identificador):
+            return
+        for aeronave in aeronaves:
+            estado = "Bloqueada" if aeronave.tieneIncidenciasBloqueantes() else "Disponible"
+            print(f"{aeronave.matricula} | {aeronave.modelo} | {estado}")
+        matricula = input("Matrícula (o :cancelar): ").strip()
+        if self._es_cancelar(matricula):
+            return
+        try:
+            nueva = self._controlador.asignar(mision.id, identificador, matricula)
+        except (ValueError, OSError) as error:
+            print(f"No se pudo asignar: {error}")
+            return
+        print("Asignación guardada.")
+        self._mostrar_detalle_mision(nueva)
 
     def _listar_misiones(self) -> None:
         misiones = self._controlador.listar_misiones()
@@ -69,6 +99,13 @@ class VistaMisiones:
             mision.fecha_modificacion
         ).strftime("%d/%m/%Y %H:%M")
         print(f"ID: {mision.id} | Estado: {mision.estado}")
+        if mision.matricula:
+            print(f"Piloto: {mision.piloto_id} | Aeronave: {mision.matricula}")
+            aviso = self._controlador.aviso(mision)
+            if aviso:
+                print(f"Aviso: {aviso}")
+        else:
+            print("Sin piloto ni aeronave asignados.")
         print(f"Objetivo: {mision.objetivo}")
         print(f"Fecha y hora: {mision.fecha} {mision.hora}")
         print(f"Parámetros: {mision.parametros}")

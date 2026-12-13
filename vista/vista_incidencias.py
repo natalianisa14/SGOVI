@@ -17,6 +17,9 @@ class VistaIncidencias:
             "6": self._resolverIncidencia,
         }
 
+        if self._controlador.aeronaves is not None:
+            acciones["7"] = self._asociarAeronave
+
         try:
             while True:
                 print("\nGestión de incidencias operativas")
@@ -26,7 +29,9 @@ class VistaIncidencias:
                 print("4. Consultar incidencias pendientes")
                 print("5. Consultar incidencias bloqueantes pendientes")
                 print("6. Resolver incidencia")
-                print("0. Salir")
+                if "7" in acciones:
+                    print("7. Asociar incidencia a una aeronave")
+                print("0. Volver")
 
                 opcion = input("Elige una opción: ").strip()
 
@@ -75,8 +80,31 @@ class VistaIncidencias:
         for incidencia in incidencias:
             self._mostrarIncidencia(incidencia)
 
+    def _pedirIdentificador(self):
+        entrada = input("Identificador de incidencia: ").strip()
+        # Los datos antiguos también admiten identificadores enteros.
+        if self._controlador.buscarIncidencia(entrada) is None and entrada.lstrip("-").isdecimal():
+            return int(entrada)
+        return entrada
+
+    def _asociarAeronave(self):
+        if not self._controlador.listarIncidencias():
+            print("Registra primero una incidencia.")
+            return
+        aeronaves = self._controlador.aeronaves.listarAeronaves()
+        if not aeronaves:
+            print("Registra primero una aeronave.")
+            return
+        self._listarIncidencias()
+        identificador = self._pedirIdentificador()
+        for aeronave in aeronaves:
+            print(f"{aeronave.matricula} | {aeronave.modelo}")
+        matricula = input("Matrícula: ").strip()
+        self._controlador.asociarAeronave(identificador, matricula)
+        print("Incidencia asociada a la aeronave.")
+
     def _buscarIncidencia(self):
-        identificador = input("Identificador: ").strip()
+        identificador = self._pedirIdentificador()
         incidencia = self._controlador.buscarIncidencia(identificador)
 
         if incidencia is None:
@@ -106,7 +134,7 @@ class VistaIncidencias:
             self._mostrarIncidencia(incidencia)
 
     def _resolverIncidencia(self):
-        identificador = input("Identificador de la incidencia: ").strip()
+        identificador = self._pedirIdentificador()
 
         incidencia = self._controlador.resolverIncidencia(identificador)
 

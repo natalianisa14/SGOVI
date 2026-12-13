@@ -1,8 +1,10 @@
 import json
+from dataclasses import replace
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 from typing import List, Union
 
-from modelo.mision import Mision
+from modelo.mision import Mision, _fecha_hora_actual
 
 
 class RepositorioMisiones:
@@ -45,6 +47,8 @@ class RepositorioMisiones:
             hora,
             parametros,
             mision_original.estado,
+            piloto_id=mision_original.piloto_id,
+            matricula=mision_original.matricula,
         )
         misiones_actualizadas = [
             mision_actualizada if actual.id == id_mision else actual
@@ -53,6 +57,15 @@ class RepositorioMisiones:
         self._guardar(misiones_actualizadas)
         self._misiones = misiones_actualizadas
         return mision_actualizada
+
+    def asignar(self, id_mision, piloto_id, matricula):
+        original = self.buscar_por_id(id_mision)
+        nueva = replace(original, piloto_id=piloto_id, matricula=matricula,
+                        fecha_modificacion=_fecha_hora_actual())
+        lista = [nueva if m is original else m for m in self._misiones]
+        self._guardar(lista)
+        self._misiones = lista
+        return nueva
 
     def eliminar(self, id_mision: int) -> Mision:
         mision_eliminada = self.buscar_por_id(id_mision)
@@ -104,7 +117,14 @@ class RepositorioMisiones:
     def _guardar(self, misiones: List[Mision]) -> None:
         self._ruta_archivo.parent.mkdir(parents=True, exist_ok=True)
         datos = [mision.a_diccionario() for mision in misiones]
-        self._ruta_archivo.write_text(
-            json.dumps(datos, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        temporal = None
+        try:
+            with NamedTemporaryFile(mode="w", encoding="utf-8", delete=False,
+                                    dir=self._ruta_archivo.parent) as archivo:
+                temporal = Path(archivo.name)
+                json.dump(datos, archivo, ensure_ascii=False, indent=2)
+                archivo.write("\n")
+            temporal.replace(self._ruta_archivo)
+        finally:
+            if temporal is not None:
+                temporal.unlink(missing_ok=True)

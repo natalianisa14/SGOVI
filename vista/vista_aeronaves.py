@@ -81,7 +81,9 @@ class VistaAeronaves:
         for numero, incidencia in enumerate(incidencias, start=1):
             tipo = "Bloqueante" if incidencia.bloqueante else "No bloqueante"
             estado = "resuelta" if incidencia.resuelta else "pendiente"
-            print(f"{numero}. {tipo}, {estado}")
+            codigo = getattr(incidencia, "identificador", numero)
+            descripcion = getattr(incidencia, "descripcion", "")
+            print(f"{codigo} | {descripcion} | {tipo}, {estado}")
 
         if self._controlador.tieneIncidenciasBloqueantes(matricula):
             print("Aviso: hay incidencias que impiden asignar la aeronave a una misión.")

@@ -1,5 +1,8 @@
 
 import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
 
 class Personal:
     def __init__(self, identificador, nombre, acreditacion, rol):
@@ -44,8 +47,17 @@ def guardarPersonal(ruta, personal):
     for persona in personal:
         datos.append(persona.aDiccionario())
 
-    with open(ruta, "w", encoding="utf-8") as archivo:
-        json.dump(datos, archivo, ensure_ascii=False, indent=4)
+    ruta = Path(ruta)
+    temporal = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=ruta.parent,
+                                delete=False) as archivo:
+            temporal = Path(archivo.name)
+            json.dump(datos, archivo, ensure_ascii=False, indent=4)
+        temporal.replace(ruta)
+    finally:
+        if temporal is not None:
+            temporal.unlink(missing_ok=True)
         
         
 def leerPersonal(ruta):

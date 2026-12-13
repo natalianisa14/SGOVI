@@ -1,15 +1,18 @@
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from controlador import ControladorMisiones
 from modelo import ESTADOS_MISION, Mision, RepositorioMisiones
+from vista import VistaMisiones
 
 
 class MisionTests(unittest.TestCase):
     def test_los_paquetes_exponen_su_api_publica(self):
-        from vista import VistaMisiones
         from vista.vista_misiones import VistaMisiones as VistaMisionesModulo
 
         self.assertIn("Planificada", ESTADOS_MISION)
@@ -188,6 +191,71 @@ class RepositorioMisionesTests(unittest.TestCase):
 
             self.assertEqual(eliminada.id, mision.id)
             self.assertEqual(controlador.listar_misiones(), [])
+
+
+class VistaTerminalTests(unittest.TestCase):
+    def test_se_puede_cancelar_la_creacion_y_edicion(self):
+        with tempfile.TemporaryDirectory() as directorio:
+            repositorio = RepositorioMisiones(
+                Path(directorio) / "misiones.json"
+            )
+            original = repositorio.crear(
+                "Misión original", "2026-12-20", "09:30", "Ruta norte"
+            )
+            vista = VistaMisiones(ControladorMisiones(repositorio))
+            respuestas = ["2", ":cancelar", "3", "1", ":cancelar", "0"]
+
+            with patch("builtins.input", side_effect=respuestas):
+                with redirect_stdout(io.StringIO()):
+                    vista.iniciar()
+
+            misiones = repositorio.listar()
+            self.assertEqual(len(misiones), 1)
+            self.assertEqual(misiones[0].id, original.id)
+            self.assertEqual(misiones[0].objetivo, "Misión original")
+
+    def test_menu_conserva_las_operaciones_de_gestion_de_misiones(self):
+        with tempfile.TemporaryDirectory() as directorio:
+            repositorio = RepositorioMisiones(
+                Path(directorio) / "misiones.json"
+            )
+            vista = VistaMisiones(ControladorMisiones(repositorio))
+            respuestas = [
+                "2",
+                "Misión inicial",
+                "2026-12-20",
+                "09:30",
+                "Ruta norte",
+                "3",
+                "1",
+                "Vuelo actualizado",
+                "2026-12-21",
+                "10:00",
+                "Ruta sur",
+                "4",
+                "1",
+                "2",
+                "5",
+                "1",
+                "n",
+                "1",
+                "5",
+                "1",
+                "s",
+                "0",
+            ]
+            salida = io.StringIO()
+
+            with patch("builtins.input", side_effect=respuestas):
+                with redirect_stdout(salida):
+                    vista.iniciar()
+
+            self.assertEqual(repositorio.listar(), [])
+            self.assertIn("Estado: En curso", salida.getvalue())
+            self.assertIn("Eliminación cancelada.", salida.getvalue())
+            self.assertIn(
+                "Misión 1 eliminada correctamente.", salida.getvalue()
+            )
 
 
 if __name__ == "__main__":

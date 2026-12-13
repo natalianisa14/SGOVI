@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 
 ESTADOS_MISION = ("Planificada", "En curso", "Completada", "Cancelada")
@@ -20,7 +20,14 @@ class Mision:
     estado: str = "Planificada"
     fecha_modificacion: str = field(default_factory=_fecha_hora_actual)
 
+    # Las misiones antiguas se cargan sin asignación.
+    piloto_id: Optional[str] = None
+    matricula: Optional[str] = None
+
     def __post_init__(self) -> None:
+        if self.piloto_id is not None or self.matricula is not None:
+            if not all(isinstance(d, str) and d.strip() for d in (self.piloto_id, self.matricula)):
+                raise ValueError("La asignación requiere piloto y matrícula.")
         self.objetivo = self.objetivo.strip()
         self.parametros = self.parametros.strip()
         if not self.objetivo:
@@ -58,6 +65,8 @@ class Mision:
     def a_diccionario(self) -> Dict[str, Any]:
         return {
             "id": self.id,
+            "piloto_id": self.piloto_id,
+            "matricula": self.matricula,
             "objetivo": self.objetivo,
             "fecha": self.fecha,
             "hora": self.hora,
@@ -71,6 +80,8 @@ class Mision:
         try:
             argumentos: Dict[str, Any] = {
                 "id": int(datos["id"]),
+                "piloto_id": datos.get("piloto_id"),
+                "matricula": datos.get("matricula"),
                 "objetivo": str(datos["objetivo"]),
                 "fecha": str(datos["fecha"]),
                 "hora": str(datos["hora"]),

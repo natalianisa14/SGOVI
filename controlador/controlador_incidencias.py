@@ -7,7 +7,8 @@ from modelo.incidencia import (
 
 
 class ControladorIncidencias:
-    def __init__(self):
+    def __init__(self, aeronaves=None):
+        self.aeronaves = aeronaves
         self._incidencias = {}
 
     def registrarIncidencia(self, identificador, descripcion, bloqueante):
@@ -15,6 +16,12 @@ class ControladorIncidencias:
         incidencia = Incidencia(identificador, descripcion, bloqueante)
         self._incorporarIncidencia(self._incidencias, incidencia)
         return incidencia
+
+    def asociarAeronave(self, identificador, matricula):
+        incidencia = self._obtenerIncidenciaRegistrada(identificador)
+        if incidencia in self.aeronaves.obtenerIncidencias(matricula):
+            raise ValueError("La incidencia ya está asociada a esa aeronave.")
+        self.aeronaves.asociarIncidencia(matricula, incidencia)
 
     def listarIncidencias(self):
         """Devuelve todas las incidencias registradas."""

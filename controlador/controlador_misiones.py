@@ -28,5 +28,8 @@ class ControladorMisiones:
             id_mision, objetivo, fecha, hora, parametros
         )
 
+    def eliminar_mision(self, id_mision: int) -> Mision:
+        return self._repositorio.eliminar(id_mision)
+
     def cambiar_estado(self, id_mision: int, nuevo_estado: str) -> Mision:
         return self._repositorio.cambiar_estado(id_mision, nuevo_estado)

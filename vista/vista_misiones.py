@@ -293,6 +293,14 @@ class VistaMisiones:
             command=self._editar_seleccionada,
         )
         self._boton_editar.pack(side="right", padx=(8, 0))
+        self._boton_eliminar = ttk.Button(
+            barra,
+            text="Eliminar seleccionada",
+            style="Secondary.TButton",
+            state="disabled",
+            command=self._eliminar_seleccionada,
+        )
+        self._boton_eliminar.pack(side="right", padx=(8, 0))
         ttk.Button(
             barra,
             text="Actualizar lista",
@@ -500,6 +508,46 @@ class VistaMisiones:
             return
         self._abrir_formulario(mision)
 
+    def _eliminar_seleccionada(self) -> None:
+        seleccion = self._tabla.selection()
+        if not seleccion:
+            return
+        id_mision = int(seleccion[0])
+        mision = next(
+            (
+                actual
+                for actual in self._controlador.listar_misiones()
+                if actual.id == id_mision
+            ),
+            None,
+        )
+        if mision is None:
+            messagebox.showerror(
+                "Misión no encontrada",
+                "Actualiza la lista e inténtalo de nuevo.",
+                parent=self._ventana,
+            )
+            self._actualizar_tabla()
+            return
+        confirmar = messagebox.askyesno(
+            "Eliminar misión",
+            "¿Seguro que quieres eliminar la misión "
+            "«{}»? Esta acción no se puede deshacer.".format(mision.objetivo),
+            parent=self._ventana,
+        )
+        if not confirmar:
+            return
+        try:
+            self._controlador.eliminar_mision(id_mision)
+        except (ValueError, OSError) as error:
+            messagebox.showerror(
+                "No se pudo eliminar la misión",
+                str(error),
+                parent=self._ventana,
+            )
+            return
+        self._actualizar_tabla()
+
     def _doble_clic_mision(self, evento: tk.Event) -> None:
         fila = self._tabla.identify_row(evento.y)
         if evento.widget is self._tabla and fila:
@@ -534,14 +582,17 @@ class VistaMisiones:
         seleccion = self._tabla.selection()
         if not seleccion:
             self._boton_editar.configure(state="disabled")
+            self._boton_eliminar.configure(state="disabled")
             return
         self._boton_editar.configure(state="normal")
+        self._boton_eliminar.configure(state="normal")
         valores = self._tabla.item(seleccion[0], "values")
         self._estado_seleccionado.set(valores[5])
 
     def _actualizar_tabla(self, id_seleccionado: Optional[int] = None) -> None:
         misiones = self._controlador.listar_misiones()
         self._boton_editar.configure(state="disabled")
+        self._boton_eliminar.configure(state="disabled")
         elementos = self._tabla.get_children()
         if elementos:
             self._tabla.delete(*elementos)
@@ -589,5 +640,6 @@ class VistaMisiones:
                 self._tabla.selection_set(item)
                 self._tabla.see(item)
                 self._boton_editar.configure(state="normal")
+                self._boton_eliminar.configure(state="normal")
                 valores = self._tabla.item(item, "values")
                 self._estado_seleccionado.set(valores[5])

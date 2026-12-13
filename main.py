@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from controlador.controlador_misiones import ControladorMisiones
-from modelo.repositorio_misiones import RepositorioMisiones
-from vista.vista_misiones import VistaMisiones
+from controlador import ControladorMisiones
+from modelo import RepositorioMisiones
+from vista import VistaMisiones
 
 
 def main() -> None:

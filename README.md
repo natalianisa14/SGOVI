@@ -33,6 +33,9 @@ python main.py
 python -m unittest discover -s tests
 ```
 
+En la tabla, selecciona una misión y pulsa «Eliminar seleccionada» para borrarla.
+La aplicación pide confirmación y guarda el cambio en el archivo de datos.
+
 En el formulario de creación, si los datos no son válidos, el aviso de error no
 cierra la ventana ni borra lo escrito. Se pueden corregir los campos y volver a
 guardar, o cancelar la creación.

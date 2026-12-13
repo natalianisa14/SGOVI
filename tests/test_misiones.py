@@ -3,12 +3,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from controlador.controlador_misiones import ControladorMisiones
-from modelo.mision import Mision
-from modelo.repositorio_misiones import RepositorioMisiones
+from controlador import ControladorMisiones
+from modelo import ESTADOS_MISION, Mision, RepositorioMisiones
 
 
 class MisionTests(unittest.TestCase):
+    def test_los_paquetes_exponen_su_api_publica(self):
+        from vista import VistaMisiones
+        from vista.vista_misiones import VistaMisiones as VistaMisionesModulo
+
+        self.assertIn("Planificada", ESTADOS_MISION)
+        self.assertIs(VistaMisiones, VistaMisionesModulo)
+
     def test_rechaza_fecha_y_hora_invalidas(self):
         with self.assertRaisesRegex(ValueError, "fecha"):
             Mision(1, "Navegación", "2026-02-30", "09:00", "Ruta")
@@ -92,6 +98,28 @@ class RepositorioMisionesTests(unittest.TestCase):
             self.assertEqual(recargada.estado, "En curso")
             self.assertTrue(recargada.fecha_modificacion)
 
+    def test_elimina_mision_y_persiste_el_cambio(self):
+        with tempfile.TemporaryDirectory() as directorio:
+            ruta = Path(directorio) / "misiones.json"
+            repositorio = RepositorioMisiones(ruta)
+            creada = repositorio.crear(
+                "Vuelo de navegación", "2026-12-20", "09:30", "Ruta norte"
+            )
+            repositorio.crear(
+                "Vuelo de formación", "2026-12-21", "10:00", "Ruta sur"
+            )
+
+            eliminada = repositorio.eliminar(creada.id)
+            recargado = RepositorioMisiones(ruta)
+
+            self.assertEqual(eliminada.id, creada.id)
+            self.assertEqual(
+                [mision.objetivo for mision in recargado.listar()],
+                ["Vuelo de formación"],
+            )
+            with self.assertRaisesRegex(ValueError, "No existe"):
+                recargado.buscar_por_id(creada.id)
+
     def test_migra_misiones_antiguas_con_fecha_de_modificacion(self):
         with tempfile.TemporaryDirectory() as directorio:
             ruta = Path(directorio) / "misiones.json"
@@ -156,6 +184,10 @@ class RepositorioMisionesTests(unittest.TestCase):
             self.assertEqual(editada.estado, "En curso")
             self.assertEqual(editada.objetivo, "Vuelo de formación")
             self.assertEqual(len(controlador.listar_misiones()), 1)
+            eliminada = controlador.eliminar_mision(mision.id)
+
+            self.assertEqual(eliminada.id, mision.id)
+            self.assertEqual(controlador.listar_misiones(), [])
 
 
 if __name__ == "__main__":

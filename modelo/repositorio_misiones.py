@@ -54,6 +54,15 @@ class RepositorioMisiones:
         self._misiones = misiones_actualizadas
         return mision_actualizada
 
+    def eliminar(self, id_mision: int) -> Mision:
+        mision_eliminada = self.buscar_por_id(id_mision)
+        misiones_actualizadas = [
+            actual for actual in self._misiones if actual.id != id_mision
+        ]
+        self._guardar(misiones_actualizadas)
+        self._misiones = misiones_actualizadas
+        return mision_eliminada
+
     def cambiar_estado(self, id_mision: int, nuevo_estado: str) -> Mision:
         mision = self.buscar_por_id(id_mision)
         mision_actualizada = Mision.desde_diccionario(mision.a_diccionario())
